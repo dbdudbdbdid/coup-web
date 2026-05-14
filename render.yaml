@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: coup-online
+    runtime: node
+    plan: free
+    numInstances: 1
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

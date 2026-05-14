@@ -1,0 +1,16 @@
+{
+  "name": "coup-online",
+  "version": "1.0.0",
+  "description": "Coup online web game built with Node.js, Express, and native ws.",
+  "main": "server.js",
+  "engines": {
+    "node": "20.x"
+  },
+  "dependencies": {
+    "express": "^4.22.2",
+    "ws": "^8.20.1"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

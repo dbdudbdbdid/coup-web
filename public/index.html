@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>政变 Coup Online</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <main class="board">
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Coup Online · 原生 ws</p>
+                <h1>政变 Coup 房间对战</h1>
+            </div>
+            <div class="hero-side">
+                <p id="room-chip" class="player-id hidden">房间: --</p>
+                <p id="my-id" class="player-id">你是: 未加入房间</p>
+            </div>
+        </header>
+
+        <section id="lobby-panel" class="panel lobby-panel">
+            <p class="panel-text">输入昵称后即可创建房间，或加入朋友分享给你的房间链接。</p>
+            <div class="lobby-grid">
+                <label class="field">
+                    <span>昵称</span>
+                    <input id="name-input" class="text-input" maxlength="16" placeholder="例如：阿明">
+                </label>
+                <label class="field">
+                    <span>房间号</span>
+                    <input id="room-input" class="text-input" maxlength="6" placeholder="例如：AB12CD">
+                </label>
+            </div>
+            <div class="panel-buttons">
+                <button id="create-room-btn" class="action-btn role-action" type="button">创建房间并进入</button>
+                <button id="join-room-btn" class="action-btn" type="button">加入房间</button>
+                <button id="go-home-btn" class="action-btn subtle-action hidden" type="button">返回首页</button>
+            </div>
+            <p id="connection-status" class="lobby-status">你可以先创建一个房间，再把链接发给朋友。</p>
+        </section>
+
+        <section id="room-toolbar" class="panel room-toolbar hidden">
+            <div class="room-toolbar-row">
+                <div>
+                    <div class="toolbar-label">分享房间链接</div>
+                    <div id="room-link" class="room-link">--</div>
+                </div>
+                <div class="toolbar-actions">
+                    <button id="copy-room-link" class="action-btn subtle-action" type="button">复制链接</button>
+                    <button id="leave-room" class="action-btn subtle-action" type="button">离开房间</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="game-shell" class="hidden">
+            <p id="phase-message" class="phase-message">等待玩家加入...</p>
+            <h2 id="turn-display" class="turn-display">请先创建或加入一个房间</h2>
+
+            <section id="waiting-panel" class="panel waiting-panel hidden">
+                <div class="waiting-panel-row">
+                    <div>
+                        <div class="toolbar-label">准备区</div>
+                        <p id="waiting-summary" class="waiting-summary">等待房主组织本局。</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button id="ready-toggle-btn" class="action-btn role-action" type="button">我已准备</button>
+                        <button id="host-start-btn" class="action-btn" type="button">房主开始游戏</button>
+                    </div>
+                </div>
+                <div id="host-controls" class="host-controls hidden">
+                    <div>
+                        <div class="toolbar-label">房间管理</div>
+                        <p id="room-settings-summary" class="waiting-summary">房间开放加入中。</p>
+                    </div>
+                    <div class="host-controls-actions">
+                        <label class="field host-capacity-field">
+                            <span>人数上限</span>
+                            <select id="room-capacity-select" class="text-input"></select>
+                        </label>
+                        <button id="room-lock-btn" class="action-btn subtle-action" type="button">锁定房间</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="action-section">
+                <h3>行动区</h3>
+                <div class="action-grid">
+                    <button class="action-btn" id="btn-income" onclick="requestAction('income')" disabled>拿 1 块（收入）</button>
+                    <button class="action-btn" id="btn-foreign" onclick="requestAction('foreign_aid')" disabled>拿 2 块（援助）</button>
+                    <button class="action-btn role-action" id="btn-duke" onclick="requestAction('duke_tax')" disabled>拿 3 块（公爵）</button>
+                    <button class="action-btn role-action" id="btn-assassinate" onclick="requestAction('assassinate')" disabled>刺杀（3 块）</button>
+                    <button class="action-btn role-action" id="btn-steal" onclick="requestAction('steal')" disabled>偷 2 块（队长）</button>
+                    <button class="action-btn role-action" id="btn-exchange" onclick="requestAction('exchange')" disabled>交换手牌（大使）</button>
+                    <button class="action-btn danger-action" id="btn-coup" onclick="requestAction('coup')" disabled>发动政变（7 块）</button>
+                </div>
+            </section>
+
+            <section id="target-panel" class="panel hidden">
+                <p id="target-text" class="panel-text">请选择行动目标。</p>
+                <div id="target-options" class="panel-buttons"></div>
+                <button class="action-btn subtle-action" onclick="cancelTargetSelection()">取消选择</button>
+            </section>
+
+            <section id="challenge-panel" class="panel hidden">
+                <p id="challenge-text" class="panel-text">有人发起了可被质疑的行动。</p>
+                <div class="panel-buttons">
+                    <button class="action-btn challenge-btn" onclick="sendChallengeResponse('challenge')">质疑（Challenge）</button>
+                    <button class="action-btn pass-btn" onclick="sendChallengeResponse('pass')">不质疑（Pass）</button>
+                </div>
+            </section>
+
+            <section id="block-panel" class="panel hidden">
+                <p id="block-text" class="panel-text">你可以选择阻止这次行动。</p>
+                <div id="block-options" class="panel-buttons"></div>
+            </section>
+
+            <section id="block-challenge-panel" class="panel hidden">
+                <p id="block-challenge-text" class="panel-text">有人声称要阻止这次行动。</p>
+                <div class="panel-buttons">
+                    <button class="action-btn challenge-btn" onclick="sendBlockChallengeResponse('challenge')">质疑阻止</button>
+                    <button class="action-btn pass-btn" onclick="sendBlockChallengeResponse('pass')">接受阻止</button>
+                </div>
+            </section>
+
+            <section id="exchange-panel" class="panel hidden">
+                <p id="exchange-text" class="panel-text">请选择要保留的身份牌。</p>
+                <div id="exchange-options" class="exchange-grid"></div>
+                <button id="exchange-confirm" class="action-btn role-action" onclick="confirmExchangeChoice()" disabled>确认保留这些牌</button>
+            </section>
+
+            <section id="penalty-panel" class="panel hidden">
+                <p id="penalty-text" class="panel-text">请选择你要失去的身份牌。</p>
+                <div id="penalty-options" class="panel-buttons"></div>
+            </section>
+
+            <section class="log-section">
+                <h3>对局日志</h3>
+                <div id="game-log" class="log-list"></div>
+            </section>
+
+            <section class="players-section">
+                <h3>全场玩家实时状态</h3>
+                <div id="queued-players" class="queued-players hidden"></div>
+                <div id="game-state" class="players-grid"></div>
+            </section>
+        </section>
+    </main>
+
+    <script src="/game.js"></script>
+</body>
+</html>
